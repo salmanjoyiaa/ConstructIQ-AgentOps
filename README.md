@@ -1,36 +1,85 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ConstructIQ AgentOps
 
-## Getting Started
+ConstructIQ AgentOps is a production-ready demo of an AI-powered construction operations platform. It converts unstructured field data into structured reports, procurement requests, QA/QC issues, rental recommendations, client communications, document answers, and human-reviewed actions.
 
-First, run the development server:
+## Stack
+
+- Next.js App Router, TypeScript, Tailwind CSS, shadcn-style UI primitives, Lucide React, Recharts, React Hook Form, Zod
+- Next.js Route Handlers and Server Actions
+- Supabase Postgres, Auth, Storage, Realtime, Row Level Security, pgvector
+- Vercel AI SDK with OpenAI, Google Gemini, and Groq provider routing
+- Vitest for core agent verification
+
+## AI Provider Routing
+
+The provider abstraction lives in [lib/ai/provider.ts](./lib/ai/provider.ts) and the routing policy lives in [lib/ai/model-router.ts](./lib/ai/model-router.ts).
+
+Default routing:
+
+- Site report generation: Gemini
+- Material request parsing: Groq
+- Client update generation: Groq
+- QA/QC issue analysis: Gemini
+- Document RAG assistant: Gemini
+- Realtime chat assistant: Groq
+- Fallback: OpenAI, then Gemini
+
+When no provider key is present, every workflow returns deterministic mock output that is still validated by Zod. This keeps the demo fully usable in local and review environments.
+
+## Environment
+
+Copy `.env.example` to `.env.local` and fill values as needed.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+OPENAI_API_KEY=
+GOOGLE_GENERATIVE_AI_API_KEY=
+GROQ_API_KEY=
+DEFAULT_AI_PROVIDER=groq
+FAST_AI_PROVIDER=groq
+VISION_AI_PROVIDER=gemini
+NEXT_PUBLIC_SUPABASE_URL=
+NEXT_PUBLIC_SUPABASE_ANON_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Supabase
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Run [supabase/schema.sql](./supabase/schema.sql) in the Supabase SQL editor. It creates:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Multi-tenant tables for projects, reports, material requests, QA/QC issues, equipment, document chunks, AI actions, and audit logs
+- RLS policies that isolate rows by `profiles.tenant_id`
+- `document_chunks.embedding vector(1536)` and `match_document_chunks`
+- Storage bucket policies for tenant-scoped project documents
+- Realtime publication for AI actions and operational records
 
-## Learn More
+Optional seed data is in [supabase/seed.sql](./supabase/seed.sql).
 
-To learn more about Next.js, take a look at the following resources:
+## Local Development
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```bash
+npm install
+npm run dev
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Open [http://localhost:3000](http://localhost:3000).
 
-## Deploy on Vercel
+## Verification
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+```bash
+npm run lint
+npm run typecheck
+npm run test
+npm run build
+```
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Workflow Modules
+
+- AI Site Reporting Assistant
+- Material Request Automation
+- QA/QC Issue Detection Workflow
+- Equipment Rental Management
+- AI Client Communication
+- RAG Document Assistant
+- Human-in-the-Loop Approval Center
+
+Each workflow is independently callable from [lib/agents](./lib/agents) and via `POST /api/agents/[workflow]`.
